@@ -112,19 +112,21 @@ function validateCidrs(lines, category) {
   return cidrs;
 }
 
-lists.set('cloudflare-ip', readCidrs(cloudflarePath, 'Cloudflare'));
-if (ruPath) lists.set('ru-ip', readCidrs(ruPath, 'RU'));
-if (cloudfrontPath) lists.set('cloudfront-ip', readCidrs(cloudfrontPath, 'CloudFront'));
+const ipLists = new Map([['cloudflare', readCidrs(cloudflarePath, 'Cloudflare')]]);
+if (ruPath) ipLists.set('ru', readCidrs(ruPath, 'RU'));
+if (cloudfrontPath) ipLists.set('cloudfront', readCidrs(cloudfrontPath, 'CloudFront'));
 if (amazonIpPath) {
   const { prefixes, ipv6_prefixes: ipv6Prefixes } = JSON.parse(readFileSync(amazonIpPath, 'utf8'));
   const ipv4 = validateCidrs(prefixes.filter(entry => entry.service === 'AMAZON').map(entry => entry.ip_prefix), 'Amazon IPv4');
   const ipv6 = validateCidrs(ipv6Prefixes.filter(entry => entry.service === 'AMAZON').map(entry => entry.ipv6_prefix), 'Amazon IPv6');
-  lists.set('amazon-ip', new Set([...ipv4, ...ipv6]));
+  ipLists.set('amazon', new Set([...ipv4, ...ipv6]));
 }
 
 mkdirSync(output, { recursive: true });
-for (const [category, lines] of lists) {
-  const filename = `${category}.list`;
-  writeFileSync(join(output, filename), [...lines].sort().join('\n') + '\n');
-  console.log(`${filename}: ${lines.size} entries`);
+for (const [prefix, entries] of [['geosite', lists], ['geoip', ipLists]]) {
+  for (const [category, lines] of entries) {
+    const filename = `${prefix}-${category}.list`;
+    writeFileSync(join(output, filename), [...lines].sort().join('\n') + '\n');
+    console.log(`${filename}: ${lines.size} entries`);
+  }
 }
