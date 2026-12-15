@@ -13,6 +13,9 @@ GitHub Actions обновляет списки ежедневно в 01:23 UTC. 
 | [cloudflare-ip.list](lists/cloudflare-ip.list) | Подсети Cloudflare для отдельного IP-списка |
 | [ru-ip.list](lists/ru-ip.list) | Подсети категории `ru` из [GeoIP RunetFreedom](https://github.com/runetfreedom/russia-blocked-geoip/blob/release/text/ru.txt) |
 | [aws.list](lists/aws.list) | Домены AWS, включая категорию `aws-cn` |
+| [amazon.list](lists/amazon.list) | Домены категории `amazon`, включая магазин Amazon и Prime Video |
+| [amazontrust.list](lists/amazontrust.list) | Домены категории `amazontrust` |
+| [amazon-ip.list](lists/amazon-ip.list) | Подсети IPv4 и IPv6 с кодом `AMAZON` из [официального списка AWS](https://ip-ranges.amazonaws.com/ip-ranges.json) |
 | [cloudfront-ip.list](lists/cloudfront-ip.list) | Подсети CloudFront из [GeoIP RunetFreedom](https://github.com/runetfreedom/russia-blocked-geoip/blob/release/text/cloudfront.txt) |
 
 Для подписки открой файл и скопируй адрес кнопки **Raw**.

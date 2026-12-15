@@ -3,10 +3,13 @@ import { isIP } from 'node:net';
 import { join } from 'node:path';
 import { domainToASCII } from 'node:url';
 
-const categories = new Set(['cloudflare', 'github', 'youtube', 'ru-available-only-inside', 'aws', 'aws-cn', 'kakao', 'akamai']);
-const [geositePath, cloudflarePath, output = 'lists', ruPath, cloudfrontPath] = process.argv.slice(2);
+const categories = new Set([
+  'cloudflare', 'github', 'youtube', 'ru-available-only-inside',
+  'aws', 'aws-cn', 'kakao', 'akamai', 'amazon', 'amazontrust',
+]);
+const [geositePath, cloudflarePath, output = 'lists', ruPath, cloudfrontPath, amazonIpPath] = process.argv.slice(2);
 if (!geositePath || !cloudflarePath) {
-  throw new Error('Usage: node scripts/generate.mjs geosite.dat cloudflare.txt [output] [ru.txt] [cloudfront.txt]');
+  throw new Error('Usage: node scripts/generate.mjs geosite.dat cloudflare.txt [output] [ru.txt] [cloudfront.txt] [ip-ranges.json]');
 }
 
 // GeoSiteList, GeoSite and Domain are nested protobuf messages.
@@ -92,7 +95,12 @@ for (const domain of lists.get('aws-cn')) aws.add(domain);
 lists.delete('aws-cn');
 
 function readCidrs(path, category) {
-  const cidrs = new Set(readFileSync(path, 'utf8').split(/\r?\n/).map(line => line.trim()).filter(Boolean));
+  const lines = readFileSync(path, 'utf8').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  return validateCidrs(lines, category);
+}
+
+function validateCidrs(lines, category) {
+  const cidrs = new Set(lines);
   if (!cidrs.size) throw new Error(`Empty ${category} GeoIP list`);
   for (const line of cidrs) {
     const match = /^([^/]+)\/(0|[1-9][0-9]{0,2})$/.exec(line);
@@ -107,6 +115,12 @@ function readCidrs(path, category) {
 lists.set('cloudflare-ip', readCidrs(cloudflarePath, 'Cloudflare'));
 if (ruPath) lists.set('ru-ip', readCidrs(ruPath, 'RU'));
 if (cloudfrontPath) lists.set('cloudfront-ip', readCidrs(cloudfrontPath, 'CloudFront'));
+if (amazonIpPath) {
+  const { prefixes, ipv6_prefixes: ipv6Prefixes } = JSON.parse(readFileSync(amazonIpPath, 'utf8'));
+  const ipv4 = validateCidrs(prefixes.filter(entry => entry.service === 'AMAZON').map(entry => entry.ip_prefix), 'Amazon IPv4');
+  const ipv6 = validateCidrs(ipv6Prefixes.filter(entry => entry.service === 'AMAZON').map(entry => entry.ipv6_prefix), 'Amazon IPv6');
+  lists.set('amazon-ip', new Set([...ipv4, ...ipv6]));
+}
 
 mkdirSync(output, { recursive: true });
 for (const [category, lines] of lists) {
