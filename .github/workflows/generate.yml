@@ -39,8 +39,11 @@ jobs:
           curl --fail --silent --show-error --location --retry 3 --max-time 60 \
             https://ip-ranges.amazonaws.com/ip-ranges.json \
             --output "$RUNNER_TEMP/ip-ranges.json"
+          curl --fail --silent --show-error --location --retry 3 --max-time 60 \
+            'https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS32590' \
+            --output "$RUNNER_TEMP/valve-prefixes.json"
       - name: Generate and validate lists
-        run: node scripts/generate.mjs "$RUNNER_TEMP/geosite.dat" "$RUNNER_TEMP/cloudflare.txt" lists "$RUNNER_TEMP/ru.txt" "$RUNNER_TEMP/cloudfront.txt" "$RUNNER_TEMP/ip-ranges.json"
+        run: node scripts/generate.mjs "$RUNNER_TEMP/geosite.dat" "$RUNNER_TEMP/cloudflare.txt" lists "$RUNNER_TEMP/ru.txt" "$RUNNER_TEMP/cloudfront.txt" "$RUNNER_TEMP/ip-ranges.json" "$RUNNER_TEMP/valve-prefixes.json"
       - name: Publish changes
         run: |
           git add -- lists/

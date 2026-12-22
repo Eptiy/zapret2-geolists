@@ -9,6 +9,8 @@ GitHub Actions обновляет списки ежедневно в 01:23 UTC. 
 | [geosite-youtube.list](lists/geosite-youtube.list) | Домены для профиля YouTube |
 | [geosite-kakao.list](lists/geosite-kakao.list) | Домены категории `kakao` |
 | [geosite-akamai.list](lists/geosite-akamai.list) | Домены категории `akamai` |
+| [geosite-steam.list](lists/geosite-steam.list) | Категория `steam` с доменами сервисов Valve и выделенными хостами Steam на Akamai |
+| [geoip-valve.list](lists/geoip-valve.list) | IPv4 и IPv6 подсети [AS32590 Valve](https://stat.ripe.net/AS32590) по данным RIPEstat |
 | [geosite-ru-available-only-inside.list](lists/geosite-ru-available-only-inside.list) | Домены для `--hostlist-exclude` общего профиля |
 | [geoip-cloudflare.list](lists/geoip-cloudflare.list) | Подсети Cloudflare для отдельного IP-списка |
 | [geoip-ru.list](lists/geoip-ru.list) | Подсети категории `ru` из [GeoIP RunetFreedom](https://github.com/runetfreedom/russia-blocked-geoip/blob/release/text/ru.txt) |

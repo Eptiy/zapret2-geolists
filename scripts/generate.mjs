@@ -5,11 +5,27 @@ import { domainToASCII } from 'node:url';
 
 const categories = new Set([
   'cloudflare', 'github', 'youtube', 'ru-available-only-inside',
-  'aws', 'aws-cn', 'kakao', 'akamai', 'amazon', 'amazontrust',
+  'aws', 'aws-cn', 'kakao', 'akamai', 'amazon', 'amazontrust', 'steam',
 ]);
-const [geositePath, cloudflarePath, output = 'lists', ruPath, cloudfrontPath, amazonIpPath] = process.argv.slice(2);
+const steamDomains = [
+  'dota2.com', 'playartifact.com', 's.team', 'steam.tv', 'steam-chat.com',
+  'steamcommunity.com', 'steamcontent.com', 'steamdeck.com', 'steamgames.com',
+  'steamos.cloud', 'steampowered.com', 'steamserver.net', 'steamstatic.com',
+  'steamusercontent.com', 'underlords.com', 'valve.net', 'valvesoftware.com',
+  'steamchina.com',
+];
+// Steam-specific hosts on the CDN named in Steam Support's network requirements.
+const steamCdnHosts = new Set([
+  'steambroadcast.akamaized.net', 'steamcdn-a.akamaihd.net',
+  'steamcommunity-a.akamaihd.net', 'steamcommunity-a.akamaihd.net.edgesuite.net',
+  'steammobile.akamaized.net', 'steampipe-kr.akamaized.net',
+  'steampipe-partner.akamaized.net', 'steampipe.akamaized.net',
+  'steamstore-a.akamaihd.net', 'steamusercontent-a.akamaihd.net',
+  'steamuserimages-a.akamaihd.net', 'steamvideo-a.akamaihd.net',
+]);
+const [geositePath, cloudflarePath, output = 'lists', ruPath, cloudfrontPath, amazonIpPath, valveIpPath] = process.argv.slice(2);
 if (!geositePath || !cloudflarePath) {
-  throw new Error('Usage: node scripts/generate.mjs geosite.dat cloudflare.txt [output] [ru.txt] [cloudfront.txt] [ip-ranges.json]');
+  throw new Error('Usage: node scripts/generate.mjs geosite.dat cloudflare.txt [output] [ru.txt] [cloudfront.txt] [ip-ranges.json] [valve-prefixes.json]');
 }
 
 // GeoSiteList, GeoSite and Domain are nested protobuf messages.
@@ -74,6 +90,13 @@ for (const [field, site] of fields(readFileSync(geositePath))) {
     if (domain.length > 253 || !domain.split('.').every(label => /^[a-z0-9_][a-z0-9_-]{0,62}$/.test(label))) {
       throw new Error(`Invalid domain in ${category}: ${value}`);
     }
+    if (category === 'steam') {
+      if (steamCdnHosts.has(domain)) {
+        lines.add(`^${domain}`);
+        continue;
+      }
+      if (!steamDomains.some(root => domain === root || domain.endsWith(`.${root}`))) continue;
+    }
     lines.add(type === 3 ? `^${domain}` : domain);
   }
   if (unsupported.keyword || unsupported.regexp) {
@@ -120,6 +143,13 @@ if (amazonIpPath) {
   const ipv4 = validateCidrs(prefixes.filter(entry => entry.service === 'AMAZON').map(entry => entry.ip_prefix), 'Amazon IPv4');
   const ipv6 = validateCidrs(ipv6Prefixes.filter(entry => entry.service === 'AMAZON').map(entry => entry.ipv6_prefix), 'Amazon IPv6');
   ipLists.set('amazon', new Set([...ipv4, ...ipv6]));
+}
+if (valveIpPath) {
+  const { status, data } = JSON.parse(readFileSync(valveIpPath, 'utf8'));
+  if (status !== 'ok' || String(data?.resource).replace(/^AS/i, '') !== '32590') {
+    throw new Error('Unexpected RIPEstat response for Valve AS32590');
+  }
+  ipLists.set('valve', validateCidrs(data.prefixes.map(entry => entry.prefix), 'Valve AS32590'));
 }
 
 mkdirSync(output, { recursive: true });
